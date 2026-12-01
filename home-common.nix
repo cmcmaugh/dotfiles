@@ -32,7 +32,6 @@ let
       hash = "sha256-M0ltXNEiKtczkTUrSujaFSU8Xeibk6gLPiyNmhnsJmY=";
     };
   });
-  librarianPuppetGemHome = "${config.home.homeDirectory}/.local/share/gems";
 in
 {
   home.username = "conor";
@@ -191,12 +190,14 @@ in
   # nixpkgs does not package librarian-puppet. Install the Puppet 8 compatible
   # Ruby gem into the user's gem directory, without modifying system Ruby.
   home.activation.installLibrarianPuppet = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    export PATH=${lib.makeBinPath [ pkgs.stdenv.cc pkgs.gnumake ]}:$PATH
-    export GEM_HOME=${librarianPuppetGemHome}
-    export GEM_PATH=${librarianPuppetGemHome}
-    if ! ${pkgs.ruby}/bin/gem list --local --installed librarian-puppet --version 6.0.0 >/dev/null 2>&1; then
-      $DRY_RUN_CMD ${pkgs.ruby}/bin/gem install --no-document --install-dir "$GEM_HOME" librarian-puppet --version 6.0.0
-    fi
+    (
+      # A switch from an older generation may inherit its shared gem paths.
+      unset GEM_HOME GEM_PATH
+      export PATH=${lib.makeBinPath [ pkgs.ruby pkgs.stdenv.cc pkgs.gnumake ]}:$PATH
+      if ! gem list --local --installed librarian-puppet --version 6.0.0 >/dev/null; then
+        run gem install --user-install --no-document librarian-puppet --version 6.0.0
+      fi
+    )
   '';
 
   home.sessionVariables = {
@@ -205,13 +206,11 @@ in
     PAGER = "less";
     UV_KEYRING_PROVIDER = "subprocess";
     UV_INDEX_CODEARTIFACT_SENSORLOG_USERNAME = "aws";
-    GEM_HOME = librarianPuppetGemHome;
-    GEM_PATH = librarianPuppetGemHome;
   };
 
   home.sessionPath = [
     "/opt/puppetlabs/bin"
-    "${librarianPuppetGemHome}/bin"
+    "$(${pkgs.ruby}/bin/ruby -rrubygems -e 'print Gem.user_dir')/bin"
     "${config.home.homeDirectory}/.npm-global/bin"
     "${config.home.homeDirectory}/.local/bin"
   ];
