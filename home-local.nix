@@ -49,10 +49,17 @@ in
       ]
     ))
     (writeShellScriptBin "toxu" ''
-      export PATH=/usr/bin:/bin:$PATH
-      exec tox "$@"
+      # Keep the Home Manager keyring ahead of project virtualenvs. uv uses it
+      # to obtain short-lived CodeArtifact credentials through AWS.
+      export PATH="${config.home.homeDirectory}/.nix-profile/bin:/usr/bin:/bin:$PATH"
+      export UV_KEYRING_PROVIDER=subprocess
+      export UV_INDEX_CODEARTIFACT_SENSORLOG_USERNAME=aws
+      unset UV_INDEX_CODEARTIFACT_SENSORLOG_PASSWORD
+      exec ${pkgs.uv}/bin/uvx --from tox==4.59.0 --with tox-uv==1.36.0 tox "$@"
     '')
   ];
+
+  home.file.".codex/AGENTS.md".source = ./codex/AGENTS.md;
 
   programs.zsh.shellAliases = {
     terraform = "tofu";

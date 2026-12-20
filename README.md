@@ -123,7 +123,9 @@ If the file is absent, startup continues normally without setting the variable.
 Some small convenience helpers are configured by default:
 
 - `terraform` -> `tofu`
-- `toxu` runs `tox` against the system Python environment
+- `toxu` runs pinned tox and tox-uv through Nix's `uvx`, with the Home Manager
+  CodeArtifact keyring first on `PATH`. Use it for project tox runs instead of
+  `uv run tox`, which may select a project's keyring without the CodeArtifact plugin.
 - `mkve310`, `mkve38`, `mkve312` create virtualenvs under `~/venv/`
 - `rmve <name>` removes a virtualenv from `~/venv/`
 - `ec2connect <name>` opens a new tmux window and SSHes to the host resolved by `ec2-host`
@@ -140,6 +142,8 @@ long-running tools once to discard inherited password variables. For an existing
 zsh shell, run `source ~/.config/zsh/extra.zsh`. AWS credentials must remain valid;
 if an AWS SSO session expires, renew it with `aws sso login --profile <profile>`.
 Select a non-default AWS profile with `AWS_PROFILE` when needed.
+Codex CLI reads the matching rule from the Home Manager managed
+`~/.codex/AGENTS.md`.
 
 ### Disk Usage & Cleanup
 
